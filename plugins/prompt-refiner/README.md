@@ -6,7 +6,7 @@
 
 插件以本地目录（`link:`）方式装进 DSH profile：
 
-1. 把本仓库放到任意目录，例如 `~/.dsh/assets/plugin-src/prompt-refiner-plugin`；
+1. 克隆本仓库（多插件合集），插件目录就是 `DSH/plugins/prompt-refiner`，例如放在 `~/.dsh/assets/repos/DSH/plugins/prompt-refiner`；
 2. 在 profile 的 `package.json` 里加依赖和 bundle：
 
    ```json
