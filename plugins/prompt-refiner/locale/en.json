@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Prompt Refiner",
+    "description": "Per-session switch: messages are rewritten into a more professional, specific prompt, then shown in a confirmation dialog so you can edit it before DSH runs it. Concise, standard, and detailed styles."
+  }
+}

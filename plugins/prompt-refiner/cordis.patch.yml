@@ -1,0 +1,4 @@
+- insert:
+    - id: prompt-refiner
+      name: '@local/dsh-prompt-refiner'
+      config: {}
