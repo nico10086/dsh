@@ -12,7 +12,7 @@
    ```json
    {
      "dependencies": {
-       "@local/dsh-prompt-refiner": "link:C:/Users/<you>/.dsh/assets/plugin-src/prompt-refiner-plugin"
+       "@local/dsh-prompt-refiner": "link:C:/Users/<you>/.dsh/assets/repos/DSH/plugins/prompt-refiner"
      },
      "dsh": {
        "profile": {
@@ -22,7 +22,7 @@
    }
    ```
 
-3. 重启 DSH，或在 **插件管理器** 里启用「提示词优化器」。
+3. 运行一次 `dsh plugin --profile <profile> install`（让 `link:` 生效），然后重启 DSH，或在 **插件管理器** 里启用「提示词优化器」。
 
 依赖 `@deepseek-ai/schemastery` 由 DSH 宿主提供，仓库本身不需要 `node_modules`；只有跑单元测试时要先 `npm install`。
 
@@ -87,7 +87,35 @@ node tests/client.test.mjs
 ## 兼容性
 
 - Host 通过 Agent 注册表枚举在线会话：优先 `ctx.agents.list()`（DSH 0.2.2+），回退旧版 `ctx.agents.roots()`。两者都不可用时插件照常加载，只是先不接管已存在的会话——之后新建的根会话仍会通过 `agent/created` 挂上，不会因为 API 改名导致整个插件加载失败。
-- 已在 DSH `0.2.2-rc.5` 上验证：`agent/pre-step` 决策形状、`session.deriveMessages()`、`fs.listDir()`、`ctx.llm.stream()`、`typertGateway.hasLiveClient()`、`settings.update()`。
+- 已验证的 DSH 版本：`0.2.2-rc.5`、`0.3.0-rc.1`（2026-12）。0.3.0 没有改动本插件依赖的面：`agent/pre-step` waterfall 与 `{ kind: 'enter', messages }` 决策、`session.deriveMessages()`、`fs.listDir()`、`ctx.llm.stream()`、`typertGateway.hasLiveClient()`、`settings.update()`、客户端 slot `conversation.input.right` / `shell.overlay` 均保持原样。
+
+## 排错：DSH 更新 / 重装后插件「消失」
+
+症状：输入框旁没有 ✨ 按钮，插件管理器里「提示词优化器」缺行或显示缺失，启动日志出现
+`dsh: cannot resolve profile bundle "@local/dsh-prompt-refiner"`。
+
+原因：`link:` 依赖指向的目录搬了家（换仓库位置、`plugin-src` → `repos/DSH/plugins` 之类），而 profile 里有三处仍缓存着旧路径，DSH 解析失败就跳过整个 bundle：
+
+1. `~/.dsh/profiles/<profile>/package.json` 的 `dependencies`；
+2. `~/.dsh/profiles/<profile>/node_modules/@local/dsh-prompt-refiner`（junction / 符号链接）；
+3. `~/.dsh/profiles/<profile>/pnpm-lock.yaml` —— 最容易漏：下次 `dsh plugin install` 或 DSH 更新时 pnpm 会按它重建链接，把旧路径又写回来。
+
+修复（Windows，profile 名以 `desktop` 为例）：
+
+```powershell
+$prof   = "$HOME\.dsh\profiles\desktop"
+$link   = "$prof\node_modules\@local\dsh-prompt-refiner"
+$target = "$HOME\.dsh\assets\repos\DSH\plugins\prompt-refiner"
+
+# 1) 让 package.json 与 pnpm-lock.yaml 的 link: 路径都等于 $target
+# 2) 重建链接：junction 必须用 rmdir 删，不要用 Remove-Item -Recurse
+cmd /c rmdir "$link"
+cmd /c mklink /J "$link" "$target"
+```
+
+更省事的做法是把 `package.json` 改对后直接跑 `dsh plugin --profile desktop install`，由 pnpm 一并重写 lockfile 和链接。
+
+改完无需重启：在插件管理器里把「提示词优化器」关一次再开即可；之后仍按会话用 ✨ 开关。
 
 ## 卸载
 
